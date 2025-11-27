@@ -341,6 +341,43 @@ static void SV_ReadResourceList( const char *filename )
 
 /*
 ================
+SV_CreateAdditionalMapResources
+add map specific resources to generic list
+NOTE: GoldSrc doesn't precache any of this.
+================
+*/
+static void SV_CreateAdditionalMapResources( void )
+{
+	char	path[MAX_QPATH];
+	int 	skybox_side, format;
+	static const char *pszSkyboxSide[] = {"rt", "bk", "lf", "ft", "up", "dn"};
+	static const char *pszFormat[] = {"dds", "bmp", "tga", "txt"};
+
+	for( format = 0; format < ARRAYSIZE( pszFormat ); format++ )
+	{
+		// Precache skybox
+		for( skybox_side = 0; skybox_side < SKYBOX_MAX_SIDES; skybox_side++ )
+		{
+			Q_snprintf( path, sizeof( path ), "gfx/env/%s%s.%s", sv_skyname.string, pszSkyboxSide[skybox_side], pszFormat[format] );
+			if(FS_FileExists( path, false ))
+				SV_GenericIndex( path );
+		}
+
+		// Precache overviews
+		Q_snprintf( path, sizeof( path ), "overviews/%s.%s", sv.name, pszFormat[format] );
+		if(FS_FileExists( path, false ))
+			SV_GenericIndex( path );
+	}
+
+	// Precache detail texture list
+	// TODO: Precache detail texture file
+	Q_snprintf( path, sizeof( path ), "maps/%s_detail.txt", sv.name );
+	if(FS_FileExists( path, false ))
+		SV_GenericIndex( path );
+}
+
+/*
+================
 SV_CreateGenericResources
 
 loads external resource list
@@ -603,6 +640,9 @@ void SV_ActivateServer( int runPhysics )
 
 	// parse user-specified resources
 	SV_CreateGenericResources();
+
+	// precache additional map resources
+	SV_CreateAdditionalMapResources();
 
 	if( runPhysics )
 	{
